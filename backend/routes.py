@@ -35,24 +35,46 @@ def count():
 ######################################################################
 @app.route("/picture", methods=["GET"])
 def get_pictures():
-    pass
+    """Return all picture records as a JSON array."""
+    return jsonify(data), 200
 
 ######################################################################
 # GET A PICTURE
 ######################################################################
 
-
 @app.route("/picture/<int:id>", methods=["GET"])
 def get_picture_by_id(id):
-    pass
+    """Retrieve a picture by its unique integer identifier."""
+    for picture in data:
+        if picture["id"] == id:
+            return picture, 200
 
+    return {"message": "picture not found"}, 404
 
 ######################################################################
 # CREATE A PICTURE
 ######################################################################
 @app.route("/picture", methods=["POST"])
 def create_picture():
-    pass
+    """Create a picture record unless its identifier already exists."""
+    picture_in = request.get_json(silent=True)
+
+    if (
+        not isinstance(picture_in, dict)
+        or type(picture_in.get("id")) is not int
+        or picture_in["id"] < 0
+    ):
+        return {"message": "invalid picture"}, 400
+
+    for picture in data:
+        if picture["id"] == picture_in["id"]:
+            return {
+                "Message": f"picture with id {picture_in['id']} already present"
+            }, 302
+
+    data.append(picture_in)
+
+    return picture_in, 201
 
 ######################################################################
 # UPDATE A PICTURE
@@ -61,11 +83,33 @@ def create_picture():
 
 @app.route("/picture/<int:id>", methods=["PUT"])
 def update_picture(id):
-    pass
+    """Replace an existing picture while preserving its identifier."""
+    picture_in = request.get_json(silent=True)
+
+    for index, picture in enumerate(data):
+        if picture["id"] == id:
+            if (
+                not isinstance(picture_in, dict)
+                or type(picture_in.get("id")) is not int
+                or picture_in["id"] != id
+            ):
+                return {"message": "invalid picture"}, 400
+
+            data[index] = picture_in
+
+            return picture_in, 200
+
+    return {"message": "picture not found"}, 404
 
 ######################################################################
 # DELETE A PICTURE
 ######################################################################
 @app.route("/picture/<int:id>", methods=["DELETE"])
 def delete_picture(id):
-    pass
+    """Delete an existing picture and return an empty HTTP 204 response."""
+    for picture in data:
+        if picture["id"] == id:
+            data.remove(picture)
+            return "", 204
+
+    return {"message": "picture not found"}, 404
